@@ -137,10 +137,18 @@ class DependencyInjectionContainer
     private function getObjectWithParameters(string $className)
     {
         $parameters = $this->parameters[$className];
-        if ($this->numericParameters($parameters)) {
-            return (new ReflectionClass($className))->newInstanceArgs($this->parameters[$className]);
-        }
         $ref = new ReflectionClass($className);
+        if (!$ref->isInstantiable()) {
+            // Interfaces, abstract classes etc. cannot be built, classes with parameters
+            // have to be registered under their own (instantiable) class name
+            throw new ReflectionException(
+                'Class ' . $className . ' is not instantiable (interface/abstract class?). '
+                . 'Register classes with parameters under their class name.'
+            );
+        }
+        if ($this->numericParameters($parameters)) {
+            return $ref->newInstanceArgs($this->parameters[$className]);
+        }
         $constructor = $ref->getConstructor();
 
         if (null === $constructor) {
@@ -163,6 +171,7 @@ class DependencyInjectionContainer
                 $sortedConstructionParams[$parameterOrder] = $parameter->getDefaultValue();
                 continue;
             }
+
             if ($parameter->allowsNull()) {
                 $sortedConstructionParams[$parameterOrder] = null;
                 continue;

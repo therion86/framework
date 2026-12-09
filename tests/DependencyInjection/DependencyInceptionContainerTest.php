@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace Therion86\Test\DependencyInjection;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Therion86\Framework\DependencyInjection\DependencyInjectionContainer;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
@@ -140,6 +141,28 @@ class DependencyInceptionContainerTest extends TestCase
         $dic->load(TestCaseNamedParams::class);
     }
 
+    public static function notInstantiableLabelProvider(): array
+    {
+        return [
+            'interface with list parameters' => [TestCaseInterface::class, ['value']],
+            'interface with named parameters' => [TestCaseInterface::class, ['value' => 'value']],
+            'abstract class with list parameters' => [TestCaseAbstract::class, ['value']],
+            'abstract class with named parameters' => [TestCaseAbstract::class, ['value' => 'value']],
+        ];
+    }
+
+    #[DataProvider('notInstantiableLabelProvider')]
+    public function testNotInstantiableLabelWithParametersThrows(string $label, array $parameters): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register($label, null, $parameters);
+
+        $this->expectException(\ReflectionException::class);
+        $this->expectExceptionMessage('Class ' . $label . ' is not instantiable (interface/abstract class?).');
+        $dic->load($label);
+    }
+
     public function testScalarUnionTypeUsesDefault(): void
     {
         $di = new HttpDependencyInjection([], []);
@@ -239,6 +262,16 @@ class TestCaseClassUnionDefault {
 
 class TestCaseUnionNoDefault {
     public function __construct(public TestCaseNoConstructor|TestCaseType $dependency)
+    {
+    }
+}
+
+
+interface TestCaseInterface {
+}
+
+abstract class TestCaseAbstract {
+    public function __construct(public string $value)
     {
     }
 }
