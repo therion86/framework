@@ -51,7 +51,7 @@ class CliRouter
 
         $handler = $this->di->getContainer()->load($handler);
         if (!$handler instanceof CliHandlerInterface) {
-            throw new HandlerInterfaceNotFullfilledException('Handler must implement CliModuleFactoryInterface!');
+            throw new HandlerInterfaceNotFullfilledException('Handler must implement CliHandlerInterface!');
         }
 
         foreach ($route->parameters as $parameterName => $parameterDescription) {

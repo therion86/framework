@@ -84,6 +84,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
 
 
         $this->expectException(HandlerInterfaceNotFullfilledException::class);
+        $this->expectExceptionMessage('Handler must implement CliHandlerInterface!');
         $cliRouter->route();
     }
 
