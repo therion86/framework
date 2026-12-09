@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Therion86\Framework\Response;
 
 use Therion86\Framework\Interfaces\ResponseInterface;

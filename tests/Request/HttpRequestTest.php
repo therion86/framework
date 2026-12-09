@@ -32,9 +32,10 @@ class HttpRequestTest extends TestCase
 
         $this->assertNull($http->getRouteParameter('test'));
 
+        // manually set non-string values (e.g. an int id) are returned as string
         $http->setRouteParameters(['id' => 1]);
 
-        $this->assertEquals('1', $http->getRouteParameter('id'));
+        $this->assertSame('1', $http->getRouteParameter('id'));
 
         $this->assertEquals('/1', $http->getUri());
 
