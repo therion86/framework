@@ -9,10 +9,13 @@ use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
+use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 use Therion86\Framework\Interfaces\HandlerInterface;
+use Therion86\Framework\Interfaces\HttpRequestInterface;
+use Therion86\Framework\Interfaces\MiddlewareInterface;
 use Therion86\Framework\Interfaces\ResponseInterface;
 use ReflectionException;
 use Therion86\Framework\Interfaces\HttpRouterInterface;
@@ -44,12 +47,78 @@ class HttpRouter implements HttpRouterInterface
      * @throws HandlerInterfaceNotFullfilledException
      * @throws HandlerNotFoundException
      * @throws RouteNotFoundException
+     * @throws InterfaceNotImplementedException
      * @throws ReflectionException
      * @throws ClassNotRegisteredException
      * @throws ConstructorParameterTypeNotFoundException
      * @throws \Exception
      */
     public function route(): ResponseInterface
+    {
+        [$route, $routeParameters] = $this->matchRoute();
+        // Only checks the class name, the handler itself is built after the middlewares
+        if (!class_exists($route->handler)) {
+            throw new HandlerNotFoundException('Handler ' . $route->handler . ' not found on the filesystem!');
+        }
+
+        return $this->dispatch(
+            $route,
+            $this->di->getRequest()->setRouteParameters($routeParameters),
+            $this->di->generateResponse()
+        );
+    }
+
+    /**
+     * Runs the middlewares in the order of middlewares.php and afterwards the handler.
+     * Each middleware is only built when it is its turn. If a middleware returns a status code other than 200,
+     * its response is returned and neither the following middlewares nor the handler are built.
+     *
+     * @throws InterfaceNotImplementedException
+     * @throws HandlerInterfaceNotFullfilledException
+     * @throws ReflectionException
+     * @throws ClassNotRegisteredException
+     * @throws ConstructorParameterTypeNotFoundException
+     * @throws \Exception
+     */
+    protected function dispatch(Route $route, HttpRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        foreach ($this->di->getMiddlewares() as $middlewareClass) {
+            $middleware = $this->di->getContainer()->load($middlewareClass);
+            if (!$middleware instanceof MiddlewareInterface) {
+                throw new InterfaceNotImplementedException(
+                    get_debug_type($middleware) . ' is registered as middleware but does not implement ' . MiddlewareInterface::class
+                );
+            }
+            $response = $middleware->execute($request, $response, $route);
+            if (200 !== $response->getStatusCode()) {
+                return $response;
+            }
+        }
+
+        return $this->loadHandler($route)->execute($request, $response);
+    }
+
+    /**
+     * @throws HandlerInterfaceNotFullfilledException
+     * @throws ReflectionException
+     * @throws ClassNotRegisteredException
+     * @throws ConstructorParameterTypeNotFoundException
+     */
+    protected function loadHandler(Route $route): HandlerInterface
+    {
+        $handler = $this->di->getContainer()->load($route->handler);
+        if (!$handler instanceof HandlerInterface) {
+            throw new HandlerInterfaceNotFullfilledException('Handler must implement HandlerInterface!');
+        }
+        return $handler;
+    }
+
+    /**
+     * @return array{0: Route, 1: array} the matched route and its parameters
+     * @throws NoRouteRegisteredException
+     * @throws RouteNotFoundException
+     */
+    protected function matchRoute(): array
     {
         $routes = $this->getRoutes();
         if (!isset($routes[$this->requestType])) {
@@ -78,19 +147,8 @@ class HttpRouter implements HttpRouterInterface
         if (null === $route) {
             throw new RouteNotFoundException('Route for uri ' . $this->requestUri . ' not found!');
         }
-        $handler = $route->handler;
-        if (!class_exists($handler)) {
-            throw new HandlerNotFoundException('Handler ' . $handler . ' not found on the filesystem!');
-        }
-        $handler = $this->di->getContainer()->load($handler);
-        if (!$handler instanceof HandlerInterface) {
-            throw new HandlerInterfaceNotFullfilledException('Handler must implement HandlerInterface!');
-        }
 
-        return $handler->execute(
-            $this->di->getRequest()->setRouteParameters($routeParameters),
-            $this->di->generateResponse()
-        );
+        return [$route, $routeParameters];
     }
 
     private function registerRoute(Route $route): void

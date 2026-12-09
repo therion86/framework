@@ -17,11 +17,16 @@ try {
         throw new ConfigFileNotFoundException('The app has no services.php in folder config');
     }
 
+    if (! file_exists(__DIR__ . '/config/middlewares.php')) {
+        throw new ConfigFileNotFoundException('The app has no middlewares.php in folder config');
+    }
+
     $loadedModules = include __DIR__ . '/config/modules.php';
     $loadedServices = include __DIR__ . '/config/services.php';
+    $loadedMiddlewares = include __DIR__ . '/config/middlewares.php';
 
     /** @var HttpDependencyInjection $di */
-    $di = Application::registerApp(AppType::HTTP, $loadedModules, $loadedServices);
+    $di = Application::registerApp(AppType::HTTP, $loadedModules, $loadedServices, $loadedMiddlewares);
     $di->getRouter()->route()->send();
 } catch (RouteNotFoundException) {
     http_response_code(404);

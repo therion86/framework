@@ -8,3 +8,4 @@ app/Services/MysqlService.php
 config/cli-modules.php
 .phpunit.cache/
 .phpunit.result.cache
+config/middlewares.php

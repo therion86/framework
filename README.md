@@ -8,9 +8,10 @@
 Requires PHP 8.3 or higher.
 
 ### 2. Config
-You need to add 2 files which return arrays for http:
+You need to add 3 files which return arrays for http (they may return an empty array):
 1. modules.php which returns the classnames of your module factories
 2. services.php which returns the services you need (e.g. MysqlService, MongoService etc.), see 7.
+3. middlewares.php which returns the classnames of your middlewares in execution order, see 13.
 
 You need one additional file which returns an array for cli:
 cli-modules.php which returns the classnames of your cli module factories
@@ -18,7 +19,7 @@ cli-modules.php which returns the classnames of your cli module factories
 If one of these files is missing, the entry files (index.php, cli.php) throw a ``ConfigFileNotFoundException``.
 
 ### 3. Load Application in your index.php
-``$di = Application::registerApp(AppType::HTTP, $loadedModules, $loadedServices);``
+``$di = Application::registerApp(AppType::HTTP, $loadedModules, $loadedServices, $loadedMiddlewares);``
 
 ``$di = Application::registerApp(AppType::CLI, $loadedCliModules, $loadedServices);``
 
@@ -145,7 +146,40 @@ in a module factory:
 ```
 
 ### 13. Using middlewares
-The Framework supports using middlewares by replacing the default HttpRouter with your own router object. Register it for ``HttpRouterInterface`` in the di, in this class you can add middlewares by routing.
+Middlewares are listed in middlewares.php, the order of the list is the order of execution:
+```
+return [
+    AuthMiddleware::class,
+    HeaderMiddleware::class,
+];
+```
+
+A middleware implements ``MiddlewareInterface``. It looks like a handler and gets the matched route additionally:
+```
+class AuthMiddleware implements MiddlewareInterface
+{
+    public function __construct(private SessionService $session)
+    {
+    }
+
+    public function execute(HttpRequestInterface $request, ResponseInterface $response, Route $route): ResponseInterface
+    {
+        if (!$this->session->isLoggedIn()) {
+            return $response->setStatusCode(401);
+        }
+        return $response;
+    }
+}
+```
+
+- Middlewares run after the route was matched and before the handler is built. A request without a matching route (404) does not run any middleware.
+- Return the response with status code **200** to continue. Any other status code stops the request: its response is sent, the following middlewares and the handler are not built.
+- The returned response is passed to the next middleware and finally to the handler, so e.g. headers set in a middleware arrive in the handler.
+- The middlewares are registered in the DI automatically and built with their constructor dependencies, like handlers. If a middleware needs parameters or a factory, add it to services.php as well, this entry wins (see 7.).
+- Use ``$route->handler`` (class name) or ``$route->uri`` to decide whether a middleware applies, e.g. ``is_a($route->handler, SomeMarkerInterface::class, true)``. The handler does not have to be built for this.
+- A listed class which does not implement ``MiddlewareInterface`` throws an ``InterfaceNotImplementedException``.
+
+Middlewares are only available for http. For more control you can still replace the default HttpRouter with your own router (register it for ``HttpRouterInterface`` in the di). Extending ``HttpRouter`` and overriding ``matchRoute()``, ``dispatch()`` or ``loadHandler()`` keeps the route matching of the framework.
 
 ## AppType:Cli
 The cli part is the same as the http part with some changes. You always have the "cli" in the name of your interfaces:

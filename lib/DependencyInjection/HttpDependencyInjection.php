@@ -21,9 +21,20 @@ class HttpDependencyInjection extends DependencyInjection
 {
     private ?HttpRouterInterface $router = null;
 
-    public function __construct(array $loadedModules, array $loadedServices)
+    /**
+     * @var string[] class names of the middlewares in execution order
+     */
+    private array $middlewares;
+
+    public function __construct(array $loadedModules, array $loadedServices, array $loadedMiddlewares = [])
     {
         parent::__construct();
+        // Middlewares are registered before the services, so an entry in services.php
+        // (e.g. with parameters or a closure) overrides this plain registration.
+        foreach ($loadedMiddlewares as $middleware) {
+            $this->getContainer()->register($middleware);
+        }
+        $this->middlewares = array_values($loadedMiddlewares);
         foreach ($loadedServices as $dependencyLabel => $registeredValue) {
             // Only closures (fn() => ...) are factories, arrays are always constructor parameters
             if ($registeredValue instanceof Closure) {
@@ -43,6 +54,14 @@ class HttpDependencyInjection extends DependencyInjection
             }
             $moduleFactory->registerRoutes($this->getRouter());
         }
+    }
+
+    /**
+     * @return string[] class names of the middlewares in execution order, as given in middlewares.php
+     */
+    public function getMiddlewares(): array
+    {
+        return $this->middlewares;
     }
 
     /**

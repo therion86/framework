@@ -13,13 +13,19 @@ use Therion86\Framework\Enums\AppType;
 class Application
 {
     /**
+     * Middlewares are only used for AppType::HTTP.
+     *
      * @throws Exception
      */
-    public static function registerApp(AppType $appType, array $loadedModules, array $loadedServices): DependencyInjection
-    {
+    public static function registerApp(
+        AppType $appType,
+        array $loadedModules,
+        array $loadedServices,
+        array $loadedMiddlewares = []
+    ): DependencyInjection {
         return match ($appType) {
             AppType::CLI => new CliDependencyInjection($loadedModules, $loadedServices),
-            AppType::HTTP => new HttpDependencyInjection($loadedModules, $loadedServices)
+            AppType::HTTP => new HttpDependencyInjection($loadedModules, $loadedServices, $loadedMiddlewares)
         };
     }
 }
