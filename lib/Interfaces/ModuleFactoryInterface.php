@@ -2,8 +2,6 @@
 
 namespace Therion86\Framework\Interfaces;
 
-use Therion86\Framework\Routing\HttpRouter;
-
 /**
  * @codeCoverageIgnore
  */

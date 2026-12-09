@@ -6,7 +6,6 @@ use Therion86\App\Http\Example\Handler\ExampleHandler;
 use Therion86\Framework\DependencyInjection\DependencyInjection;
 use Therion86\Framework\Interfaces\HttpRouterInterface;
 use Therion86\Framework\Interfaces\ModuleFactoryInterface;
-use Therion86\Framework\Routing\HttpRouter;
 
 class Factory implements ModuleFactoryInterface
 {

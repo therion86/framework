@@ -19,9 +19,6 @@ class HttpDependencyInjection extends DependencyInjection
 {
     private ?HttpRouterInterface $router = null;
 
-    /**
-     *
-     */
     public function __construct(array $loadedModules, array $loadedServices)
     {
         parent::__construct();

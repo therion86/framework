@@ -10,7 +10,6 @@ use Therion86\App\Cli\Example\Handler\ExampleHandler;
 use Exception;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
 use stdClass;
-use Therion86\Framework\Request\HttpRequest;
 use Therion86\Framework\Response\HttpResponse;
 
 
