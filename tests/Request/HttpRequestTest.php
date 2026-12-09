@@ -5,12 +5,11 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Request;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\Request\HttpRequest;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \Therion86\Framework\Request\HttpRequest
- */
+#[CoversClass(\Therion86\Framework\Request\HttpRequest::class)]
 class HttpRequestTest extends TestCase
 {
 

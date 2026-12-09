@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Http\Example\Factory;
 use Therion86\App\Http\Example\Handler\ExampleHandler;
 use Exception;
@@ -16,10 +17,8 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 use Therion86\Framework\Response\HttpResponse;
 
-/**
- * @covers \Therion86\Framework\DependencyInjection\HttpDependencyInjection
- * @covers \Therion86\Framework\DependencyInjection\DependencyInjection
- */
+#[CoversClass(\Therion86\Framework\DependencyInjection\HttpDependencyInjection::class)]
+#[CoversClass(\Therion86\Framework\DependencyInjection\DependencyInjection::class)]
 class HttpDependencyInjectionTest extends TestCase
 {
 

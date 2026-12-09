@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Routing;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Http\Example\Factory;
 use Therion86\App\Http\Example\Handler\ExampleHandler;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
@@ -16,9 +17,7 @@ use Therion86\Framework\Exceptions\RouteNotFoundException;
 use PHPUnit\Framework\TestCase;
 use Therion86\Framework\Routing\RouteType;
 
-/**
- * @covers \Therion86\Framework\Routing\HttpRouter
- */
+#[CoversClass(\Therion86\Framework\Routing\HttpRouter::class)]
 class HttpRouterTest extends TestCase
 {
     public function testRouter(): void

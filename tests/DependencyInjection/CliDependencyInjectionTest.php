@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Cli\Example\Factory;
 use Therion86\App\Cli\Example\Handler\ExampleHandler;
 use Exception;
@@ -13,10 +14,8 @@ use Therion86\Framework\Request\HttpRequest;
 use Therion86\Framework\Response\HttpResponse;
 
 
-/**
- * @covers \Therion86\Framework\DependencyInjection\CliDependencyInjection
- * @covers \Therion86\Framework\DependencyInjection\DependencyInjection
- */
+#[CoversClass(\Therion86\Framework\DependencyInjection\CliDependencyInjection::class)]
+#[CoversClass(\Therion86\Framework\DependencyInjection\DependencyInjection::class)]
 class CliDependencyInjectionTest extends \PHPUnit\Framework\TestCase
 {
 

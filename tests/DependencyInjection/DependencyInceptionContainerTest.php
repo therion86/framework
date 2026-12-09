@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\DependencyInjection\DependencyInjectionContainer;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
@@ -13,9 +14,7 @@ use Therion86\Framework\Request\HttpRequest;
 use PHPUnit\Framework\TestCase;
 use Therion86\Framework\Response\HttpResponse;
 
-/**
- * @covers \Therion86\Framework\DependencyInjection\DependencyInjectionContainer
- */
+#[CoversClass(\Therion86\Framework\DependencyInjection\DependencyInjectionContainer::class)]
 class DependencyInceptionContainerTest extends TestCase
 {
 

@@ -5,13 +5,12 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Routing;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\Routing\Route;
 use PHPUnit\Framework\TestCase;
 use Therion86\Framework\Routing\RouteType;
 
-/**
- * @covers \Therion86\Framework\Routing\Route
- */
+#[CoversClass(\Therion86\Framework\Routing\Route::class)]
 class RouteTest extends TestCase
 {
     public function testRoute(): void

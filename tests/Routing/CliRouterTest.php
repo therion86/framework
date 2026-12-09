@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Routing;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Cli\Example\Factory;
 use Therion86\App\Cli\Example\Handler\ExampleHandler;
 use Exception;
@@ -15,15 +16,10 @@ use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 
-/**
- * @covers \Therion86\Framework\Routing\CliRouter
- */
+#[CoversClass(\Therion86\Framework\Routing\CliRouter::class)]
 class CliRouterTest extends \PHPUnit\Framework\TestCase
 {
 
-    /**
-     * @covers \Therion86\Framework\Interfaces\CliHandlerInterface
-     */
     public function testCliRouter(): void
     {
         $_SERVER['argv'] = ['index.php', 'example', '--name=Test'];
