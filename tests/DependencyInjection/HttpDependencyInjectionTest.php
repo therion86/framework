@@ -168,6 +168,20 @@ class HttpDependencyInjectionTest extends TestCase
         $this->assertInstanceOf(HttpRequest::class, $di->getRequest());
     }
 
+    public function testServiceParameterListLookingLikeCallableIsNotCalled(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        // [class, static method] is a valid callable, but in services.php an array is a parameter list
+        $di = new HttpDependencyInjection([], [TestTwoStrings::class => [TestStaticFactory::class, 'create']]);
+
+        $object = $di->getContainer()->load(TestTwoStrings::class);
+        $this->assertInstanceOf(TestTwoStrings::class, $object);
+        $this->assertSame(TestStaticFactory::class, $object->first);
+        $this->assertSame('create', $object->second);
+    }
+
     public function testServicesWhereAddedToContainerAsClassName(): void
     {
         $_SERVER['REQUEST_URI'] = '/1';
@@ -189,4 +203,17 @@ class TestClass implements TestInterface {
 
 interface TestInterface {
     public function testFunction(): void;
+}
+
+class TestTwoStrings {
+    public function __construct(public string $first, public string $second)
+    {
+    }
+}
+
+class TestStaticFactory {
+    public static function create(): stdClass
+    {
+        return new stdClass();
+    }
 }

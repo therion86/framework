@@ -163,6 +163,28 @@ class DependencyInceptionContainerTest extends TestCase
         $dic->load($label);
     }
 
+    public function testClassNameMatchingPhpFunctionIsNotCalled(): void
+    {
+        // Global class "Max" collides with the PHP function max() for is_callable()
+        if (!class_exists('Max', false)) {
+            class_alias(TestCaseNoConstructor::class, 'Max');
+        }
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register('Max');
+
+        $this->assertInstanceOf(TestCaseNoConstructor::class, $dic->load('Max'));
+    }
+
+    public function testRegisterCallableWithArrayCallable(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->registerCallable(TestCaseNoConstructor::class, [TestCaseStaticFactory::class, 'create']);
+
+        $this->assertInstanceOf(TestCaseNoConstructor::class, $dic->load(TestCaseNoConstructor::class));
+    }
+
     public function testScalarUnionTypeUsesDefault(): void
     {
         $di = new HttpDependencyInjection([], []);
@@ -273,5 +295,13 @@ interface TestCaseInterface {
 abstract class TestCaseAbstract {
     public function __construct(public string $value)
     {
+    }
+}
+
+
+class TestCaseStaticFactory {
+    public static function create(): TestCaseNoConstructor
+    {
+        return new TestCaseNoConstructor();
     }
 }

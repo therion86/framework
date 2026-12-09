@@ -7,6 +7,7 @@ namespace Therion86\Framework\DependencyInjection;
 use JetBrains\PhpStorm\Deprecated;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
+use Closure;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
@@ -32,7 +33,9 @@ class DependencyInjectionContainer
 
     public function registerCallable(string $className, callable $callable): void
     {
-        $this->container[$className] = $callable;
+        // Every callable (closure, "Class::method", [Class, 'method'], function name) is stored as Closure,
+        // so load() can tell factories and class names apart reliably (see instanceof Closure in load())
+        $this->container[$className] = $callable(...);
     }
 
     /**
@@ -53,7 +56,8 @@ class DependencyInjectionContainer
         if (!isset($this->container[$className])) {
             throw new ClassNotRegisteredException('Class ' . $className . ' was not registered');
         }
-        if (is_callable($this->container[$className])) {
+        // Not is_callable(): a registered class name like "Date" would be treated as the function date()
+        if ($this->container[$className] instanceof Closure) {
             return $this->container[$className]();
         }
         if (isset($this->parameters[$className])) {

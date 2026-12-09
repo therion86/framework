@@ -3,6 +3,7 @@
 namespace Therion86\Framework\DependencyInjection;
 
 
+use Closure;
 use Therion86\Framework\Cli\Argument;
 use Therion86\Framework\Cli\CliFunctions;
 use Therion86\Framework\Interfaces\CliModuleFactoryInterface;
@@ -26,7 +27,8 @@ class CliDependencyInjection extends DependencyInjection
 
 
         foreach ($loadedServices as $dependencyLabel => $registeredValue) {
-            if (is_callable($registeredValue)) {
+            // Only closures (fn() => ...) are factories, arrays are always constructor parameters
+            if ($registeredValue instanceof Closure) {
                 $this->getContainer()->registerCallable($dependencyLabel, $registeredValue);
                 continue;
             }

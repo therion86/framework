@@ -2,6 +2,7 @@
 
 namespace Therion86\Framework\DependencyInjection;
 
+use Closure;
 use Exception;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
@@ -25,7 +26,8 @@ class HttpDependencyInjection extends DependencyInjection
     {
         parent::__construct();
         foreach ($loadedServices as $dependencyLabel => $registeredValue) {
-            if (is_callable($registeredValue)) {
+            // Only closures (fn() => ...) are factories, arrays are always constructor parameters
+            if ($registeredValue instanceof Closure) {
                 $this->getContainer()->registerCallable($dependencyLabel, $registeredValue);
                 continue;
             }
