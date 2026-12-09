@@ -5,7 +5,7 @@ namespace Therion86\Framework\DependencyInjection;
 use Exception;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
-use Therion86\Framework\Exceptions\ResponseInterfaceNotRegisteredException;
+use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use Therion86\Framework\Interfaces\HttpRequestInterface;
 use Therion86\Framework\Interfaces\ModuleFactoryInterface;
 use Therion86\Framework\Interfaces\ResponseInterface;
@@ -13,7 +13,6 @@ use Therion86\Framework\Interfaces\HttpRouterInterface;
 use Therion86\Framework\Request\HttpRequest;
 use Therion86\Framework\Response\HttpResponse;
 use Therion86\Framework\Routing\HttpRouter;
-use Throwable;
 
 class HttpDependencyInjection extends DependencyInjection
 {
@@ -65,6 +64,10 @@ class HttpDependencyInjection extends DependencyInjection
     }
 
     /**
+     * Uses the response registered for ResponseInterface, falls back to HttpResponse if none is registered.
+     * Errors while building a registered response are not caught.
+     *
+     * @throws InterfaceNotImplementedException
      * @throws Exception
      */
     public function generateResponse(string $body = '', int $statusCode = 200, array $headers = []): ResponseInterface
@@ -76,7 +79,9 @@ class HttpDependencyInjection extends DependencyInjection
         }
 
         if (!$response instanceof ResponseInterface) {
-            throw new ResponseInterfaceNotRegisteredException('The registered response must be instance of ResponseInterface');
+            throw new InterfaceNotImplementedException(
+                get_debug_type($response) . ' is registered for ' . ResponseInterface::class . ' but does not implement it'
+            );
         }
 
         $response->setBody($body);
@@ -86,18 +91,24 @@ class HttpDependencyInjection extends DependencyInjection
     }
 
     /**
+     * Uses the request registered for HttpRequestInterface, falls back to HttpRequest::fromGlobals() if none is
+     * registered. Errors while building a registered request are not caught.
+     *
+     * @throws InterfaceNotImplementedException
      * @throws Exception
      */
     public function getRequest(): HttpRequestInterface
     {
         try {
             $request = $this->getContainer()->load(HttpRequestInterface::class);
-        } catch (Throwable) {
+        } catch (ClassNotRegisteredException) {
             // Default use HttpRequest if no request was set in di container
             $request = HttpRequest::fromGlobals();
         }
         if (!$request instanceof HttpRequestInterface) {
-            throw new Exception('The registered request must be instance of RequestInterface');
+            throw new InterfaceNotImplementedException(
+                get_debug_type($request) . ' is registered for ' . HttpRequestInterface::class . ' but does not implement it'
+            );
         }
         return $request;
     }

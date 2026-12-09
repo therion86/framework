@@ -10,6 +10,7 @@ use Therion86\App\Http\Example\Factory;
 use Therion86\App\Http\Example\Handler\ExampleHandler;
 use Exception;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
+use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use Therion86\Framework\Interfaces\HttpRequestInterface;
 use Therion86\Framework\Interfaces\ResponseInterface;
 use Therion86\Framework\Request\HttpRequest;
@@ -90,9 +91,39 @@ class HttpDependencyInjectionTest extends TestCase
 
         $di->getContainer()->registerCallable(ResponseInterface::class, fn() => new \stdClass());
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('The registered response must be instance of ResponseInterface');
+        $this->expectException(InterfaceNotImplementedException::class);
+        $this->expectExceptionMessage('stdClass is registered for ' . ResponseInterface::class . ' but does not implement it');
         $response = $di->generateResponse('');
+    }
+
+    public function testGenerateResponseDoesNotHideErrorsOfRegisteredResponse(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+
+        $di->getContainer()->registerCallable(
+            ResponseInterface::class,
+            fn() => throw new \RuntimeException('Response factory failed')
+        );
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Response factory failed');
+        $di->generateResponse('');
+    }
+
+    public function testGenerateResponseFallsBackIfNothingIsRegistered(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+
+        $response = $di->generateResponse('body', 201);
+        $this->assertInstanceOf(HttpResponse::class, $response);
+        $this->assertSame('body', $response->getBody());
+        $this->assertSame(201, $response->getStatusCode());
     }
 
     public function testGetRequestFails(): void
@@ -104,9 +135,37 @@ class HttpDependencyInjectionTest extends TestCase
 
         $di->getContainer()->registerCallable(HttpRequestInterface::class, fn() => new \stdClass());
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('The registered request must be instance of RequestInterface');
+        $this->expectException(InterfaceNotImplementedException::class);
+        $this->expectExceptionMessage('stdClass is registered for ' . HttpRequestInterface::class . ' but does not implement it');
         $di->getRequest('');
+    }
+
+    public function testGetRequestDoesNotHideErrorsOfRegisteredRequest(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+
+        $di->getContainer()->registerCallable(
+            HttpRequestInterface::class,
+            fn() => throw new \RuntimeException('Request factory failed')
+        );
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Request factory failed');
+        $di->getRequest();
+    }
+
+    public function testGetRequestFallsBackIfNothingIsRegistered(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $_SERVER['HTTP_HOST'] = 'test';
+        $di = new HttpDependencyInjection([], []);
+
+        $this->assertInstanceOf(HttpRequest::class, $di->getRequest());
     }
 
     public function testServicesWhereAddedToContainerAsClassName(): void
