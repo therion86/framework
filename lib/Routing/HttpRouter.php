@@ -9,6 +9,7 @@ use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
+use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 use Therion86\Framework\Interfaces\HandlerInterface;
@@ -24,7 +25,7 @@ class HttpRouter implements HttpRouterInterface
     /**
      * @var array<array<Route>>
      */
-    private array $routes;
+    private array $routes = [];
 
     private string $requestType;
 
@@ -39,6 +40,7 @@ class HttpRouter implements HttpRouterInterface
 
     /**
      * @return ResponseInterface
+     * @throws NoRouteRegisteredException
      * @throws HandlerInterfaceNotFullfilledException
      * @throws HandlerNotFoundException
      * @throws RouteNotFoundException
@@ -49,12 +51,13 @@ class HttpRouter implements HttpRouterInterface
      */
     public function route(): ResponseInterface
     {
-        if (!isset($this->routes[$this->requestType])) {
+        $routes = $this->getRoutes();
+        if (!isset($routes[$this->requestType])) {
             throw new RouteNotFoundException('Route for uri ' . $this->requestUri . ' not found!');
         }
         $route = null;
         $routeParameters = [];
-        foreach ($this->routes[$this->requestType] as $route) {
+        foreach ($routes[$this->requestType] as $route) {
             $parameterNames = array_keys($route->parameters);
             $parameterValues = array_values($route->parameters);
             $routeUri = preg_replace(
@@ -90,7 +93,7 @@ class HttpRouter implements HttpRouterInterface
     {
         if (isset($this->routes[$route->method->name][$route->uri])) {
             throw new RouteAlreadyExistsException(
-                sprintf('Route % for method %s already exists!', $route->uri, $route->method->name)
+                sprintf('Route %s for method %s already exists!', $route->uri, $route->method->name)
             );
         }
         $this->routes[$route->method->name][$route->uri] = $route;
@@ -133,9 +136,13 @@ class HttpRouter implements HttpRouterInterface
 
     /**
      * @return array<array<Route>>
+     * @throws NoRouteRegisteredException
      */
     public function getRoutes(): array
     {
+        if (empty($this->routes)) {
+            throw new NoRouteRegisteredException('No routes have been registered yet!');
+        }
         return $this->routes;
     }
 }

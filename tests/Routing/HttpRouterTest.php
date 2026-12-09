@@ -10,6 +10,7 @@ use Therion86\App\Http\Example\Handler\ExampleHandler;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
+use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 use PHPUnit\Framework\TestCase;
@@ -164,6 +165,30 @@ class HttpRouterTest extends TestCase
 
         $this->assertEquals('/test', $router->getRoutes()[RouteType::PATCH->name]['/test']->uri);
         $this->assertEquals('Hello World!',$resp->getBody());
+    }
+
+    public function testGetRoutesWithoutRoutesThrows(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/test';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+
+        $this->expectException(NoRouteRegisteredException::class);
+        $this->expectExceptionMessage('No routes have been registered yet!');
+        $di->getRouter()->getRoutes();
+    }
+
+    public function testRouteWithoutRoutesThrows(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/test';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+
+        $this->expectException(NoRouteRegisteredException::class);
+        $this->expectExceptionMessage('No routes have been registered yet!');
+        $di->getRouter()->route();
     }
 
 }

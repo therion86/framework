@@ -106,6 +106,41 @@ class DependencyInceptionContainerTest extends TestCase
         $this->assertInstanceOf(TestCaseType::class, $dic->load(TestCaseType::class));
     }
 
+    public function testNamedParameterIsNotOverwrittenByDefault(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseNamedParams::class, null, ['optional' => 'given', 'nullable' => 'given', 'mandatory' => 'given']);
+
+        $object = $dic->load(TestCaseNamedParams::class);
+        $this->assertSame('given', $object->mandatory);
+        $this->assertSame('given', $object->optional);
+        $this->assertSame('given', $object->nullable);
+    }
+
+    public function testNamedParametersPartiallyGivenUseDefaultAndNull(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseNamedParams::class, null, ['mandatory' => 'given']);
+
+        $object = $dic->load(TestCaseNamedParams::class);
+        $this->assertSame('given', $object->mandatory);
+        $this->assertSame('default', $object->optional);
+        $this->assertNull($object->nullable);
+    }
+
+    public function testNamedParametersMissingMandatory(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseNamedParams::class, null, ['optional' => 'given']);
+
+        $this->expectException(\ReflectionException::class);
+        $this->expectExceptionMessage('Mandatory parameter mandatory of class ' . TestCaseNamedParams::class . ' was not set!');
+        $dic->load(TestCaseNamedParams::class);
+    }
+
     public function testNoConstructor(): void
     {
         $di = new HttpDependencyInjection([], []);
@@ -149,4 +184,13 @@ class TestCaseSubClass {
 
 class TestCaseNoConstructor {
 
+}
+
+class TestCaseNamedParams {
+    public function __construct(
+        public string $mandatory,
+        public string $optional = 'default',
+        public ?string $nullable = null
+    ) {
+    }
 }

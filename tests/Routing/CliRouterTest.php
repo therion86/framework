@@ -11,6 +11,7 @@ use Exception;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
+use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 
@@ -120,6 +121,45 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter->route();
     }
 
+    public function testMandatoryParameterWithoutValue(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test', '--name'];
+        $di = new CliDependencyInjection([Factory::class], []);
+
+        $cliRouter = $di->getRouter();
+        $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\w+']);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
+        $cliRouter->route();
+    }
+
+    public function testMandatoryParameterValueOnlyPartiallyMatches(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test', '--name=a;DROP'];
+        $di = new CliDependencyInjection([Factory::class], []);
+
+        $cliRouter = $di->getRouter();
+        $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\w+']);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
+        $cliRouter->route();
+    }
+
+    public function testMandatoryParameterAlternationIsAnchoredAsWhole(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test', '--name=foobar'];
+        $di = new CliDependencyInjection([Factory::class], []);
+
+        $cliRouter = $di->getRouter();
+        $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => 'foo|bar']);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
+        $cliRouter->route();
+    }
+
     public function testRouteAlreadyExists(): void
     {
         $_SERVER['argv'] = ['index.php', 'test'];
@@ -130,5 +170,36 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter->registerCommand('test', ExampleHandler::class, []);
         $this->expectException(RouteAlreadyExistsException::class);
         $cliRouter->registerCommand('test', ExampleHandler::class, []);
+    }
+
+    public function testGetRoutes(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test'];
+        $di = new CliDependencyInjection([], []);
+
+        $cliRouter = $di->getRouter();
+        $cliRouter->registerCommand('test', ExampleHandler::class, []);
+
+        $this->assertSame('test', $cliRouter->getRoutes()['test']->uri);
+    }
+
+    public function testGetRoutesWithoutRoutesThrows(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test'];
+        $di = new CliDependencyInjection([], []);
+
+        $this->expectException(NoRouteRegisteredException::class);
+        $this->expectExceptionMessage('No routes have been registered yet!');
+        $di->getRouter()->getRoutes();
+    }
+
+    public function testRouteWithoutRoutesThrows(): void
+    {
+        $_SERVER['argv'] = ['index.php', 'test'];
+        $di = new CliDependencyInjection([], []);
+
+        $this->expectException(NoRouteRegisteredException::class);
+        $this->expectExceptionMessage('No routes have been registered yet!');
+        $di->getRouter()->route();
     }
 }

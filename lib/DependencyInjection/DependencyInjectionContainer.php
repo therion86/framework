@@ -135,21 +135,28 @@ class DependencyInjectionContainer
         }
         $constParams = $constructor->getParameters();
 
+        $constructorParamNames = array_map(static fn($parameter) => $parameter->getName(), $constParams);
+        if (array_diff_key($parameters, array_flip($constructorParamNames)) !== []) {
+            throw new ReflectionException('Parameters are not equal to the parameters wanted in constructor, maybe naming?');
+        }
+
         $sortedConstructionParams = [];
         foreach ($constParams as $parameterOrder => $parameter) {
-            if (isset($parameters[$parameter->getName()])) {
+            if (array_key_exists($parameter->getName(), $parameters)) {
                 $sortedConstructionParams[$parameterOrder] = $parameters[$parameter->getName()];
+                continue;
             }
             if ($parameter->isOptional() && $parameter->isDefaultValueAvailable()) {
                 $sortedConstructionParams[$parameterOrder] = $parameter->getDefaultValue();
+                continue;
             }
-
             if ($parameter->allowsNull()) {
                 $sortedConstructionParams[$parameterOrder] = null;
+                continue;
             }
-        }
-        if (count($sortedConstructionParams) !== count($parameters)) {
-            throw new ReflectionException('Parameters are not equal to the parameters wanted in constructor, maybe naming?');
+            throw new ReflectionException(
+                'Mandatory parameter ' . $parameter->getName() . ' of class ' . $className . ' was not set!'
+            );
         }
         return $ref->newInstanceArgs($sortedConstructionParams);
     }

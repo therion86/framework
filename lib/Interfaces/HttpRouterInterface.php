@@ -5,18 +5,21 @@ declare(strict_types=1);
 
 namespace Therion86\Framework\Interfaces;
 
+use Therion86\Framework\Exceptions\NoRouteRegisteredException;
 use Therion86\Framework\Routing\Route;
 
 interface HttpRouterInterface
 {
     /**
      * @return ResponseInterface
+     * @throws NoRouteRegisteredException
      */
     public function route(): ResponseInterface;
 
 
     /**
      * @return array<array<Route>>
+     * @throws NoRouteRegisteredException
      */
     public function getRoutes(): array;
 
