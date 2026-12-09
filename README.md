@@ -29,7 +29,7 @@ If one of these files is missing, the entry files (index.php, cli.php) throw a `
 ``route()`` returns the response of your handler, ``send()`` sends it to the client.
 
 The index.php of this repository is a suggestion for error handling: a ``RouteNotFoundException`` becomes a 404, every other error a 500.
-Error details are only shown if the environment variable ``APP_DEBUG=1`` is set. Never enable it in production.
+Error details are never sent to the client, a 500 writes the exception to the php error log.
 
 ### 5. Handler and Modules
 Module factories need to implement ``ModuleFactoryInterface``. This interface requests the ``registerRoutes`` function which is needed to register routes :)
