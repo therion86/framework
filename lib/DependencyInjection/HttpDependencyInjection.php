@@ -5,6 +5,7 @@ namespace Therion86\Framework\DependencyInjection;
 use Exception;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
+use Therion86\Framework\Exceptions\ResponseInterfaceNotRegisteredException;
 use Therion86\Framework\Interfaces\HttpRequestInterface;
 use Therion86\Framework\Interfaces\ModuleFactoryInterface;
 use Therion86\Framework\Interfaces\ResponseInterface;
@@ -70,12 +71,12 @@ class HttpDependencyInjection extends DependencyInjection
     {
         try {
             $response = $this->getContainer()->load(ResponseInterface::class);
-        } catch (Throwable) {
+        } catch (ClassNotRegisteredException) {
             $response = new HttpResponse('');
         }
 
         if (!$response instanceof ResponseInterface) {
-            throw new Exception('The registered response must be instance of ResponseInterface');
+            throw new ResponseInterfaceNotRegisteredException('The registered response must be instance of ResponseInterface');
         }
 
         $response->setBody($body);

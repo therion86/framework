@@ -23,7 +23,7 @@ try {
     $loadedModules = include __DIR__ . '/config/modules.php';
     $loadedServices = include __DIR__ . '/config/services.php';
 
-    /* @var HttpDependencyInjection $di */
+    /** @var HttpDependencyInjection $di */
     $di = Application::registerApp(AppType::HTTP, $loadedModules, $loadedServices);
     $di->getRouter()->route()->send();
 } catch (RouteNotFoundException $exception) {
