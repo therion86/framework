@@ -39,7 +39,7 @@ class HttpDependencyInjection extends DependencyInjection
         foreach ($loadedModules as $loadedModule) {
             $moduleFactory = new $loadedModule($this);
             if (!$moduleFactory instanceof ModuleFactoryInterface) {
-                throw new Exception('Provided module factory must implement ModuleFactoryInterface');
+                throw new InterfaceNotImplementedException('Provided module factory must implement ModuleFactoryInterface');
             }
             $moduleFactory->registerRoutes($this->getRouter());
         }

@@ -8,7 +8,6 @@ namespace Therion86\Test\DependencyInjection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Http\Example\Factory;
 use Therion86\App\Http\Example\Handler\ExampleHandler;
-use Exception;
 use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
 use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use Therion86\Framework\Interfaces\HttpRequestInterface;
@@ -51,7 +50,7 @@ class HttpDependencyInjectionTest extends TestCase
 
     public function testModulesFailedAddingToContainer(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(InterfaceNotImplementedException::class);
         $this->expectExceptionMessage('Provided module factory must implement ModuleFactoryInterface');
         $di = new HttpDependencyInjection([\Therion86\App\Cli\Example\Factory::class], []);
     }

@@ -8,11 +8,13 @@ namespace Therion86\Test\Routing;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Cli\Example\Factory;
 use Therion86\App\Cli\Example\Handler\ExampleHandler;
-use Exception;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
+use Therion86\Framework\Exceptions\CommandNotSetException;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
 use Therion86\Framework\Exceptions\NoRouteRegisteredException;
+use Therion86\Framework\Exceptions\ParameterNotSetException;
+use Therion86\Framework\Exceptions\ParameterValueInvalidException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 
@@ -42,7 +44,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
 
         $cliRouter->registerCommand('test', ExampleHandler::class, []);
 
-        $this->expectException(Exception::class);
+        $this->expectException(CommandNotSetException::class);
         $this->expectExceptionMessage('Mandatory function name was not set');
         $cliRouter->route();
     }
@@ -98,7 +100,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\d+']);
 
 
-        $this->expectException(Exception::class);
+        $this->expectException(ParameterNotSetException::class);
         $this->expectExceptionMessage('Parameter name is mandatory but not set!');
         $cliRouter->route();
     }
@@ -113,7 +115,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\d+']);
 
 
-        $this->expectException(Exception::class);
+        $this->expectException(ParameterValueInvalidException::class);
         $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
         $cliRouter->route();
     }
@@ -126,7 +128,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter = $di->getRouter();
         $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\w+']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(ParameterValueInvalidException::class);
         $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
         $cliRouter->route();
     }
@@ -139,7 +141,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter = $di->getRouter();
         $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => '\w+']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(ParameterValueInvalidException::class);
         $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
         $cliRouter->route();
     }
@@ -152,7 +154,7 @@ class CliRouterTest extends \PHPUnit\Framework\TestCase
         $cliRouter = $di->getRouter();
         $cliRouter->registerCommand('test', ExampleHandler::class, ['name' => 'foo|bar']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(ParameterValueInvalidException::class);
         $this->expectExceptionMessage('Mandatory value of parameter (name) does not match to the expression!');
         $cliRouter->route();
     }

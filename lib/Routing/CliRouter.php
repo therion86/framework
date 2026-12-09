@@ -5,12 +5,14 @@ declare(strict_types=1);
 
 namespace Therion86\Framework\Routing;
 
-use Exception;
 use Therion86\Framework\Cli\Argument;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
+use Therion86\Framework\Exceptions\CommandNotSetException;
 use Therion86\Framework\Exceptions\HandlerInterfaceNotFullfilledException;
 use Therion86\Framework\Exceptions\HandlerNotFoundException;
 use Therion86\Framework\Exceptions\NoRouteRegisteredException;
+use Therion86\Framework\Exceptions\ParameterNotSetException;
+use Therion86\Framework\Exceptions\ParameterValueInvalidException;
 use Therion86\Framework\Exceptions\RouteAlreadyExistsException;
 use Therion86\Framework\Exceptions\RouteNotFoundException;
 use Therion86\Framework\Interfaces\CliHandlerInterface;
@@ -28,16 +30,18 @@ class CliRouter
 
     /**
      * @throws NoRouteRegisteredException
+     * @throws CommandNotSetException
      * @throws RouteNotFoundException
      * @throws HandlerNotFoundException
      * @throws HandlerInterfaceNotFullfilledException
-     * @throws Exception
+     * @throws ParameterNotSetException
+     * @throws ParameterValueInvalidException
      */
     public function route(): void
     {
         $routes = $this->getRoutes();
         if (false === $this->methodParams->getMethod()) {
-            throw new Exception('Mandatory function name was not set');
+            throw new CommandNotSetException('Mandatory function name was not set');
         }
 
         if (!isset($routes[$this->methodParams->getMethod()])) {
@@ -56,7 +60,7 @@ class CliRouter
 
         foreach ($route->parameters as $parameterName => $parameterDescription) {
             if (! $this->methodParams->hasArg($parameterName)) {
-                throw new Exception('Parameter ' . $parameterName . ' is mandatory but not set!');
+                throw new ParameterNotSetException('Parameter ' . $parameterName . ' is mandatory but not set!');
             }
             // A flag without value (e.g. "--name" as last argument) returns null, which would cause
             // a TypeError in preg_match under strict_types, so it is treated as "does not match".
@@ -65,7 +69,7 @@ class CliRouter
             // like "foo|bar" anchored as a whole.
             $parameterValue = $this->methodParams->getArgValue($parameterName);
             if (null === $parameterValue || ! preg_match('#^(?:' . $parameterDescription . ')$#', $parameterValue)) {
-                throw new Exception('Mandatory value of parameter (' . $parameterName . ') does not match to the expression!');
+                throw new ParameterValueInvalidException('Mandatory value of parameter (' . $parameterName . ') does not match to the expression!');
             }
         }
 
