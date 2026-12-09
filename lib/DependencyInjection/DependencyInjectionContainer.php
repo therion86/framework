@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Therion86\Framework\DependencyInjection;
 
-use JetBrains\PhpStorm\Deprecated;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
 use Closure;
@@ -21,7 +20,6 @@ class DependencyInjectionContainer
 
     private array $container = [];
     private array $parameters = [];
-    private array $statics = [];
 
     public function register(string $classLabel, ?string $className = null, array $parameters = []): void
     {
@@ -75,7 +73,7 @@ class DependencyInjectionContainer
      * @throws ClassNotRegisteredException
      * @throws ConstructorParameterTypeNotFoundException
      */
-    #[Deprecated(reason: 'Use load() instead')]public function loadCallable(string $className): object
+    public function loadCallable(string $className): object
     {
         return $this->load($className);
     }
