@@ -140,6 +140,37 @@ class DependencyInceptionContainerTest extends TestCase
         $dic->load(TestCaseNamedParams::class);
     }
 
+    public function testScalarUnionTypeUsesDefault(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseScalarUnionDefault::class);
+
+        $this->assertSame(5, $dic->load(TestCaseScalarUnionDefault::class)->value);
+    }
+
+    public function testClassUnionTypeUsesDefault(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseClassUnionDefault::class);
+
+        $this->assertInstanceOf(TestCaseNoConstructor::class, $dic->load(TestCaseClassUnionDefault::class)->dependency);
+    }
+
+    public function testUnionTypeWithoutDefaultThrows(): void
+    {
+        $di = new HttpDependencyInjection([], []);
+        $dic = new DependencyInjectionContainer($di);
+        $dic->register(TestCaseUnionNoDefault::class);
+
+        $this->expectException(ConstructorParameterTypeNotFoundException::class);
+        $this->expectExceptionMessage(
+            'Parameter $dependency of class ' . TestCaseUnionNoDefault::class . ' has a union or intersection type without default value.'
+        );
+        $dic->load(TestCaseUnionNoDefault::class);
+    }
+
     public function testNoConstructor(): void
     {
         $di = new HttpDependencyInjection([], []);
@@ -191,5 +222,23 @@ class TestCaseNamedParams {
         public string $optional = 'default',
         public ?string $nullable = null
     ) {
+    }
+}
+
+class TestCaseScalarUnionDefault {
+    public function __construct(public int|string $value = 5)
+    {
+    }
+}
+
+class TestCaseClassUnionDefault {
+    public function __construct(public TestCaseNoConstructor|TestCaseType $dependency = new TestCaseNoConstructor())
+    {
+    }
+}
+
+class TestCaseUnionNoDefault {
+    public function __construct(public TestCaseNoConstructor|TestCaseType $dependency)
+    {
     }
 }

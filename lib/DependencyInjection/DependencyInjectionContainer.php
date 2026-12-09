@@ -9,6 +9,7 @@ use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionNamedType;
 
 class DependencyInjectionContainer
 {
@@ -91,6 +92,18 @@ class DependencyInjectionContainer
         $params = $constructor->getParameters();
         foreach ($params as $param) {
             $type = $param->getType();
+            if (null !== $type && !$type instanceof ReflectionNamedType) {
+                // Union (A|B) / intersection (A&B) types: the container cannot decide which class to inject,
+                // so the default value is used if one is given, otherwise a clear exception is thrown
+                if (!$param->isDefaultValueAvailable()) {
+                    throw new ConstructorParameterTypeNotFoundException(
+                        'Parameter $' . $param->getName() . ' of class ' . $className . ' has a union or intersection type '
+                        . 'without default value. Register the class with parameters or a callable instead.'
+                    );
+                }
+                $dependencies[] = $param->getDefaultValue();
+                continue;
+            }
             if (null === $type) {
                 if (!$param->isDefaultValueAvailable()) {
                     throw new ConstructorParameterTypeNotFoundException(
