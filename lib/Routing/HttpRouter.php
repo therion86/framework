@@ -58,14 +58,18 @@ class HttpRouter implements HttpRouterInterface
         $route = null;
         $routeParameters = [];
         foreach ($routes[$this->requestType] as $route) {
-            $parameterNames = array_keys($route->parameters);
-            $parameterValues = array_values($route->parameters);
-            $routeUri = preg_replace(
-                array_map(fn($name) => '#{(' . $name . ')}#', $parameterNames),
-                array_map(fn($name) => '(?<$1>' . $name . ')', $parameterValues),
-                $route->uri
-            );
-            if (!preg_match('#^' . str_replace('/', '\\/', $routeUri) . '$#', $this->requestPath, $routeParameters)) {
+            // Static parts of the route are plain text: escape them first,
+            // so e.g. the "." in "/sitemap.xml" only matches a dot. Afterwards the (escaped)
+            // placeholders "{name}" are replaced by named groups with their regular expression.
+            $routeUri = preg_quote($route->uri, '#');
+            foreach ($route->parameters as $parameterName => $parameterExpression) {
+                $routeUri = str_replace(
+                    preg_quote('{' . $parameterName . '}', '#'),
+                    '(?<' . $parameterName . '>' . $parameterExpression . ')',
+                    $routeUri
+                );
+            }
+            if (!preg_match('#^' . $routeUri . '$#', $this->requestPath, $routeParameters)) {
                 $route = null;
                 continue;
             }

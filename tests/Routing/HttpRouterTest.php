@@ -166,6 +166,65 @@ class HttpRouterTest extends TestCase
         $this->assertEquals('Hello World!',$resp->getBody());
     }
 
+    public function testStaticRoutePartIsMatchedLiterally(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/sitemap.xml';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+        $di->getContainer()->register(ExampleHandler::class);
+
+        $router = $di->getRouter();
+        $router->registerGetRoute('/sitemap.xml', ExampleHandler::class, []);
+
+        $this->assertEquals('Hello World!', $router->route()->getBody());
+    }
+
+    public function testDotInStaticRoutePartIsNoWildcard(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/sitemapXxml';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+        $di->getContainer()->register(ExampleHandler::class);
+
+        $router = $di->getRouter();
+        $router->registerGetRoute('/sitemap.xml', ExampleHandler::class, []);
+
+        $this->expectException(RouteNotFoundException::class);
+        $router->route();
+    }
+
+    public function testRouteParameterNextToEscapedStaticPart(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/file/12.json';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $_SERVER['HTTP_HOST'] = 'test';
+        $di = new HttpDependencyInjection([], []);
+        $di->getContainer()->register(RouteParameterHandler::class);
+
+        $router = $di->getRouter();
+        $router->registerGetRoute('/file/{id}.json', RouteParameterHandler::class, ['id' => '\d+']);
+
+        $this->assertEquals('12', $router->route()->getBody());
+    }
+
+    public function testRouteParameterExpressionIsStillApplied(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/file/abc.json';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['REQUEST_METHOD'] = 'get';
+        $di = new HttpDependencyInjection([], []);
+        $di->getContainer()->register(RouteParameterHandler::class);
+
+        $router = $di->getRouter();
+        $router->registerGetRoute('/file/{id}.json', RouteParameterHandler::class, ['id' => '\d+']);
+
+        $this->expectException(RouteNotFoundException::class);
+        $router->route();
+    }
+
     public function testGetRoutesWithoutRoutesThrows(): void
     {
         $_SERVER['REQUEST_URI'] = '/test';
@@ -190,4 +249,14 @@ class HttpRouterTest extends TestCase
         $di->getRouter()->route();
     }
 
+}
+
+class RouteParameterHandler implements \Therion86\Framework\Interfaces\HandlerInterface
+{
+    public function execute(
+        \Therion86\Framework\Interfaces\HttpRequestInterface $request,
+        \Therion86\Framework\Interfaces\ResponseInterface $response
+    ): \Therion86\Framework\Interfaces\ResponseInterface {
+        return $response->setBody((string) $request->getRouteParameter('id'));
+    }
 }
