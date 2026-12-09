@@ -5,12 +5,11 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Cli;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\Cli\Argument;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \Therion86\Framework\Cli\Argument
- */
+#[CoversClass(\Therion86\Framework\Cli\Argument::class)]
 class ArgumentTest extends TestCase
 {
     public function testArgument()

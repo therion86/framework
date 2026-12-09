@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Therion86\Framework\Request;
 
 use Therion86\Framework\Interfaces\HttpRequestInterface;
@@ -73,7 +75,10 @@ class HttpRequest implements HttpRequestInterface
 
     public function getRouteParameter(string $parameterName): ?string
     {
-        return $this->routeParameters[$parameterName] ?? null;
+        // Route parameters may be set manually with non-string values (e.g. an int id),
+        // so cast explicitly instead of relying on implicit coercion (strict_types).
+        $value = $this->routeParameters[$parameterName] ?? null;
+        return null === $value ? null : (string) $value;
     }
 
     public function setRouteParameters(array $routeParameters): self

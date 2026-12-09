@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Therion86\Test;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Cli\Example\Factory;
 use Therion86\Framework\Application;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
@@ -11,9 +12,7 @@ use Therion86\Framework\DependencyInjection\HttpDependencyInjection;
 use Therion86\Framework\Enums\AppType;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \Therion86\Framework\Application
- */
+#[CoversClass(\Therion86\Framework\Application::class)]
 class ApplicationTest extends TestCase
 {
 

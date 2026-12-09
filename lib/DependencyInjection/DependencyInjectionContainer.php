@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Therion86\Framework\DependencyInjection;
 
-use JetBrains\PhpStorm\Deprecated;
 use Therion86\Framework\Exceptions\ClassNotRegisteredException;
 use Therion86\Framework\Exceptions\ConstructorParameterTypeNotFoundException;
+use Closure;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionNamedType;
 
 class DependencyInjectionContainer
 {
@@ -19,7 +20,6 @@ class DependencyInjectionContainer
 
     private array $container = [];
     private array $parameters = [];
-    private array $statics = [];
 
     public function register(string $classLabel, ?string $className = null, array $parameters = []): void
     {
@@ -31,7 +31,9 @@ class DependencyInjectionContainer
 
     public function registerCallable(string $className, callable $callable): void
     {
-        $this->container[$className] = $callable;
+        // Every callable (closure, "Class::method", [Class, 'method'], function name) is stored as Closure,
+        // so load() can tell factories and class names apart reliably (see instanceof Closure in load())
+        $this->container[$className] = $callable(...);
     }
 
     /**
@@ -52,7 +54,8 @@ class DependencyInjectionContainer
         if (!isset($this->container[$className])) {
             throw new ClassNotRegisteredException('Class ' . $className . ' was not registered');
         }
-        if (is_callable($this->container[$className])) {
+        // Not is_callable(): a registered class name like "Date" would be treated as the function date()
+        if ($this->container[$className] instanceof Closure) {
             return $this->container[$className]();
         }
         if (isset($this->parameters[$className])) {
@@ -70,7 +73,7 @@ class DependencyInjectionContainer
      * @throws ClassNotRegisteredException
      * @throws ConstructorParameterTypeNotFoundException
      */
-    #[Deprecated(reason: 'Use load() instead')]public function loadCallable(string $className): object
+    public function loadCallable(string $className): object
     {
         return $this->load($className);
     }
@@ -91,6 +94,18 @@ class DependencyInjectionContainer
         $params = $constructor->getParameters();
         foreach ($params as $param) {
             $type = $param->getType();
+            if (null !== $type && !$type instanceof ReflectionNamedType) {
+                // Union (A|B) / intersection (A&B) types: the container cannot decide which class to inject,
+                // so the default value is used if one is given, otherwise a clear exception is thrown
+                if (!$param->isDefaultValueAvailable()) {
+                    throw new ConstructorParameterTypeNotFoundException(
+                        'Parameter $' . $param->getName() . ' of class ' . $className . ' has a union or intersection type '
+                        . 'without default value. Register the class with parameters or a callable instead.'
+                    );
+                }
+                $dependencies[] = $param->getDefaultValue();
+                continue;
+            }
             if (null === $type) {
                 if (!$param->isDefaultValueAvailable()) {
                     throw new ConstructorParameterTypeNotFoundException(
@@ -124,10 +139,18 @@ class DependencyInjectionContainer
     private function getObjectWithParameters(string $className)
     {
         $parameters = $this->parameters[$className];
-        if ($this->numericParameters($parameters)) {
-            return (new ReflectionClass($className))->newInstanceArgs($this->parameters[$className]);
-        }
         $ref = new ReflectionClass($className);
+        if (!$ref->isInstantiable()) {
+            // Interfaces, abstract classes etc. cannot be built, classes with parameters
+            // have to be registered under their own (instantiable) class name
+            throw new ReflectionException(
+                'Class ' . $className . ' is not instantiable (interface/abstract class?). '
+                . 'Register classes with parameters under their class name.'
+            );
+        }
+        if ($this->numericParameters($parameters)) {
+            return $ref->newInstanceArgs($this->parameters[$className]);
+        }
         $constructor = $ref->getConstructor();
 
         if (null === $constructor) {
@@ -135,21 +158,29 @@ class DependencyInjectionContainer
         }
         $constParams = $constructor->getParameters();
 
+        $constructorParamNames = array_map(static fn($parameter) => $parameter->getName(), $constParams);
+        if (array_diff_key($parameters, array_flip($constructorParamNames)) !== []) {
+            throw new ReflectionException('Parameters are not equal to the parameters wanted in constructor, maybe naming?');
+        }
+
         $sortedConstructionParams = [];
         foreach ($constParams as $parameterOrder => $parameter) {
-            if (isset($parameters[$parameter->getName()])) {
+            if (array_key_exists($parameter->getName(), $parameters)) {
                 $sortedConstructionParams[$parameterOrder] = $parameters[$parameter->getName()];
+                continue;
             }
             if ($parameter->isOptional() && $parameter->isDefaultValueAvailable()) {
                 $sortedConstructionParams[$parameterOrder] = $parameter->getDefaultValue();
+                continue;
             }
 
             if ($parameter->allowsNull()) {
                 $sortedConstructionParams[$parameterOrder] = null;
+                continue;
             }
-        }
-        if (count($sortedConstructionParams) !== count($parameters)) {
-            throw new ReflectionException('Parameters are not equal to the parameters wanted in constructor, maybe naming?');
+            throw new ReflectionException(
+                'Mandatory parameter ' . $parameter->getName() . ' of class ' . $className . ' was not set!'
+            );
         }
         return $ref->newInstanceArgs($sortedConstructionParams);
     }

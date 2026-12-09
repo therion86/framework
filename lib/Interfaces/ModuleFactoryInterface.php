@@ -1,8 +1,8 @@
 <?php
 
-namespace Therion86\Framework\Interfaces;
+declare(strict_types=1);
 
-use Therion86\Framework\Routing\HttpRouter;
+namespace Therion86\Framework\Interfaces;
 
 /**
  * @codeCoverageIgnore

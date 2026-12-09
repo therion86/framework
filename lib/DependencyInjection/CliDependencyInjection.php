@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Therion86\Framework\DependencyInjection;
 
 
+use Closure;
 use Therion86\Framework\Cli\Argument;
 use Therion86\Framework\Cli\CliFunctions;
+use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use Therion86\Framework\Interfaces\CliModuleFactoryInterface;
 use Therion86\Framework\Routing\CliRouter;
 
@@ -19,14 +23,15 @@ class CliDependencyInjection extends DependencyInjection
         foreach ($loadedModules as $loadedModule) {
             $moduleFactory = new $loadedModule($this);
             if (!$moduleFactory instanceof CliModuleFactoryInterface) {
-                throw new \Exception('Provided module factory must implement CliModuleFactoryInterface');
+                throw new InterfaceNotImplementedException('Provided module factory must implement CliModuleFactoryInterface');
             }
             $moduleFactory->registerCommands($this->router);
         }
 
 
         foreach ($loadedServices as $dependencyLabel => $registeredValue) {
-            if (is_callable($registeredValue)) {
+            // Only closures (fn() => ...) are factories, arrays are always constructor parameters
+            if ($registeredValue instanceof Closure) {
                 $this->getContainer()->registerCallable($dependencyLabel, $registeredValue);
                 continue;
             }

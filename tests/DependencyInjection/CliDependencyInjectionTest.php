@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Therion86\Test\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\App\Cli\Example\Factory;
 use Therion86\App\Cli\Example\Handler\ExampleHandler;
-use Exception;
 use Therion86\Framework\DependencyInjection\CliDependencyInjection;
+use Therion86\Framework\Exceptions\InterfaceNotImplementedException;
 use stdClass;
-use Therion86\Framework\Request\HttpRequest;
 use Therion86\Framework\Response\HttpResponse;
 
 
-/**
- * @covers \Therion86\Framework\DependencyInjection\CliDependencyInjection
- * @covers \Therion86\Framework\DependencyInjection\DependencyInjection
- */
+#[CoversClass(\Therion86\Framework\DependencyInjection\CliDependencyInjection::class)]
+#[CoversClass(\Therion86\Framework\DependencyInjection\DependencyInjection::class)]
 class CliDependencyInjectionTest extends \PHPUnit\Framework\TestCase
 {
 
@@ -41,7 +39,7 @@ class CliDependencyInjectionTest extends \PHPUnit\Framework\TestCase
 
     public function testModulesFailedAddingToContainer(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(InterfaceNotImplementedException::class);
         $this->expectExceptionMessage('Provided module factory must implement CliModuleFactoryInterface');
         $di = new CliDependencyInjection([\Therion86\App\Http\Example\Factory::class], []);
     }

@@ -1,0 +1,7 @@
+<?php
+// Middlewares run in this order after the route was matched and before the handler is built.
+// They have to implement Therion86\Framework\Interfaces\MiddlewareInterface.
+// Parameters or a factory for a middleware can be added in services.php.
+return [
+    \App\Middlewares\AuthMiddleware::class,
+];

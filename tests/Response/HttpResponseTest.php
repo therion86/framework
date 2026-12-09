@@ -5,12 +5,11 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Response;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\Response\HttpResponse;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \Therion86\Framework\Response\HttpResponse
- */
+#[CoversClass(\Therion86\Framework\Response\HttpResponse::class)]
 class HttpResponseTest extends TestCase
 {
 

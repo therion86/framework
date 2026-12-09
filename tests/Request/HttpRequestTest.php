@@ -5,12 +5,11 @@ declare(strict_types=1);
 
 namespace Therion86\Test\Request;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Therion86\Framework\Request\HttpRequest;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \Therion86\Framework\Request\HttpRequest
- */
+#[CoversClass(\Therion86\Framework\Request\HttpRequest::class)]
 class HttpRequestTest extends TestCase
 {
 
@@ -33,9 +32,10 @@ class HttpRequestTest extends TestCase
 
         $this->assertNull($http->getRouteParameter('test'));
 
+        // manually set non-string values (e.g. an int id) are returned as string
         $http->setRouteParameters(['id' => 1]);
 
-        $this->assertEquals('1', $http->getRouteParameter('id'));
+        $this->assertSame('1', $http->getRouteParameter('id'));
 
         $this->assertEquals('/1', $http->getUri());
 
